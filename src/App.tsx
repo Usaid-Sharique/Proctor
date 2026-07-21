@@ -1,40 +1,38 @@
-import { useRef, useState } from 'react';
+import { useRef, useEffect } from 'react';
 import { Header } from './components/Header';
 import { CameraView } from './components/CameraView';
 import { ViolationPanel } from './components/ViolationPanel';
 import { useCamera } from './hooks/useCamera';
 import { useFaceTracking } from './hooks/useFaceTracking';
-import type { Violation } from './types/violations';
-import { UserX, Users } from 'lucide-react';
+import { useViolationEngine } from './hooks/useViolationEngine';
+import type { DetectionData } from './services/violations/BaseViolation';
 
 function App() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   
   const { isActive, error } = useCamera(videoRef);
-  const { isDetectorReady, faceCount, confidence, fps } = useFaceTracking(videoRef, canvasRef, isActive);
+  const { isDetectorReady, faceCount, confidence, fps, headPose } = useFaceTracking(videoRef, canvasRef, isActive);
 
-  // Mock state for Milestone 1 layout
-  const [violations] = useState<Violation[]>([
-    {
-      id: 'no-face',
-      title: 'No Face',
-      icon: UserX,
-      isActive: false,
-      count: 0,
-      timer: 0,
-      threshold: 10000,
-    },
-    {
-      id: 'multiple-faces',
-      title: 'Multiple Faces',
-      icon: Users,
-      isActive: false,
-      count: 0,
-      timer: 0,
-      threshold: 10000,
-    }
-  ]);
+  const detectionDataRef = useRef<DetectionData>({
+    faceCount: 0,
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
+    ear: 0,
+  });
+
+  useEffect(() => {
+    detectionDataRef.current = {
+      ...detectionDataRef.current,
+      faceCount,
+      yaw: headPose.yaw,
+      pitch: headPose.pitch,
+      roll: headPose.roll,
+    };
+  }, [faceCount, headPose]);
+
+  const { violations } = useViolationEngine(detectionDataRef);
 
   return (
     <div className="flex flex-col h-screen bg-background text-slate-100 overflow-hidden">
@@ -54,9 +52,9 @@ function App() {
         <ViolationPanel 
           violations={violations}
           faceCount={faceCount}
-          yaw={0}
-          pitch={0}
-          roll={0}
+          yaw={headPose.yaw}
+          pitch={headPose.pitch}
+          roll={headPose.roll}
           confidence={confidence}
         />
       </main>

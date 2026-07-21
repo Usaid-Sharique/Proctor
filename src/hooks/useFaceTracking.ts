@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { initializeFaceDetector, getFaceDetector } from '../services/faceDetector';
+import { computeHeadPose } from '../services/headPose';
 import type { FaceLandmarkerResult } from '@mediapipe/tasks-vision';
 
 export const useFaceTracking = (
@@ -12,6 +13,7 @@ export const useFaceTracking = (
   const [faceCount, setFaceCount] = useState(0);
   const [confidence, setConfidence] = useState(0);
   const [fps, setFps] = useState(0);
+  const [headPose, setHeadPose] = useState({ yaw: 0, pitch: 0, roll: 0 });
   
   const requestRef = useRef<number>(0);
   const lastVideoTimeRef = useRef<number>(-1);
@@ -65,10 +67,12 @@ export const useFaceTracking = (
       setFaceCount(count);
 
       if (count > 0 && results.faceBlendshapes && results.faceBlendshapes.length > 0) {
-        // Average face confidence is not directly available, using faceBlendshapes as proxy for detected
-        setConfidence(1.0); // For mediapipe, if it's in the array, it's detected. We can refine this later.
+        setConfidence(1.0);
+        const pose = computeHeadPose(results);
+        setHeadPose(pose);
       } else {
         setConfidence(0);
+        setHeadPose({ yaw: 0, pitch: 0, roll: 0 });
       }
 
       if (results.faceLandmarks) {
@@ -101,5 +105,5 @@ export const useFaceTracking = (
     };
   }, [isActive, isDetectorReady, videoRef, canvasRef]);
 
-  return { isDetectorReady, faceCount, confidence, fps };
+  return { isDetectorReady, faceCount, confidence, fps, headPose };
 };
