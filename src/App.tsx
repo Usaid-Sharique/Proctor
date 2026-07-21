@@ -3,6 +3,7 @@ import { Header } from './components/Header';
 import { CameraView } from './components/CameraView';
 import { ViolationPanel } from './components/ViolationPanel';
 import { useCamera } from './hooks/useCamera';
+import { useFaceTracking } from './hooks/useFaceTracking';
 import type { Violation } from './types/violations';
 import { UserX, Users } from 'lucide-react';
 
@@ -10,7 +11,8 @@ function App() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   
-  const { isActive, error, videoInfo } = useCamera(videoRef);
+  const { isActive, error } = useCamera(videoRef);
+  const { isDetectorReady, faceCount, confidence, fps } = useFaceTracking(videoRef, canvasRef, isActive);
 
   // Mock state for Milestone 1 layout
   const [violations] = useState<Violation[]>([
@@ -36,7 +38,7 @@ function App() {
 
   return (
     <div className="flex flex-col h-screen bg-background text-slate-100 overflow-hidden">
-      <Header fps={videoInfo.fps} isActive={isActive} />
+      <Header fps={fps} isActive={isActive && isDetectorReady} />
       
       <main className="flex-1 flex overflow-hidden">
         {/* Main content area */}
@@ -51,11 +53,11 @@ function App() {
         {/* Sidebar panel */}
         <ViolationPanel 
           violations={violations}
-          faceCount={0}
+          faceCount={faceCount}
           yaw={0}
           pitch={0}
           roll={0}
-          confidence={0}
+          confidence={confidence}
         />
       </main>
     </div>
